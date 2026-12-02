@@ -1,0 +1,38 @@
+[package]
+authors.workspace      = true
+categories             = ["cryptography"]
+description            = "SendSafely client-side cryptography: keycodes, checksums, OpenPGP segments, trusted-device keys, and secure links"
+edition.workspace      = true
+keywords               = ["sendsafely", "openpgp", "encryption", "pbkdf2"]
+license.workspace      = true
+name                   = "sendsafely_crypto"
+readme.workspace       = true
+repository.workspace   = true
+rust-version.workspace = true
+version.workspace      = true
+
+[package.metadata.docs.rs]
+all-features = true
+
+[dependencies]
+base64            = { workspace = true }
+hex               = { workspace = true }
+hmac              = { workspace = true }
+pbkdf2            = { workspace = true }
+percent-encoding  = { workspace = true }
+pgp               = { workspace = true }
+rand              = { workspace = true }
+sendsafely_models = { workspace = true }
+sha2              = { workspace = true }
+thiserror         = { workspace = true }
+url               = { workspace = true }
+zeroize           = { workspace = true }
+
+[dev-dependencies]
+pretty_assertions = { workspace = true }
+proptest          = { workspace = true }
+
+[features]
+default = []
+
+fail-on-warnings = ["sendsafely_models/fail-on-warnings"]
