@@ -69,15 +69,24 @@ impl Transport for SwitchyTransport {
         builder = builder.body(request.body);
         let response = builder.send().await.map_err(|e| map_err(&e))?;
         let status = response.status();
-        let headers = ["content-type", "content-length", "location"]
-            .iter()
-            .filter_map(|name| {
-                response
-                    .headers()
-                    .get(name)
-                    .map(|v| ((*name).to_owned(), v.to_owned()))
-            })
-            .collect();
+        // switchy's `Headers` cannot be iterated, so copy every header the
+        // SDK reads. OAuth challenges arrive in `www-authenticate` /
+        // `retry-after`; dropping them would hide expired-token signals.
+        let headers = [
+            "content-type",
+            "content-length",
+            "location",
+            "www-authenticate",
+            "retry-after",
+        ]
+        .iter()
+        .filter_map(|name| {
+            response
+                .headers()
+                .get(name)
+                .map(|v| ((*name).to_owned(), v.to_owned()))
+        })
+        .collect();
         let body = response
             .bytes_limited(MAX_BODY)
             .await
