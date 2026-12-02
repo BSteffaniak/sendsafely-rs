@@ -570,3 +570,20 @@ Deviations from the plan:
   (the Workspaces tab lists workspaces only), contact-group and Dropzone
   management screens, the QR code, and the onboarding wizard's password/2FA path
   (the CLI's `ssafe login --password` covers it).
+
+### Update: OAuth browser sign-in
+
+- SendSafely publishes OAuth 2.1 metadata at `https://oauth.sendsafely.com`:
+  authorization code + PKCE (S256), rotating refresh tokens, revocation,
+  resource indicators, and Client ID Metadata Documents (no client
+  registration needed). The official JS SDK marks bearer auth as "not
+  available for use yet", and each organization must enable `ALLOW_OAUTH_AS`.
+- Added the `sendsafely_oauth` crate and a self-refreshing `OAuthSession` in
+  the client. The default client ID is `docs/oauth/ssafe.json`, which needs
+  GitHub Pages enabled for this repo.
+- There is no public way to mint an API key from an OAuth token. Trusted-device
+  operations are attempted under OAuth (the JS SDK blocks them client-side; the
+  server's stance is unverified). When they are refused, ssafe mints a key via
+  password + 2FA as a one-time step.
+- The real fix is server-side: a device scope (or OAuth-eligible
+  `/public-key/` and `/link/` endpoints) on SendSafely's server.
