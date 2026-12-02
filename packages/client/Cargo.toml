@@ -27,7 +27,6 @@ time                 = { workspace = true }
 zeroize              = { workspace = true }
 
 [dev-dependencies]
-pretty_assertions    = { workspace = true }
 sendsafely_transport = { workspace = true, features = ["testing"] }
 tempfile             = { workspace = true }
 tokio                = { workspace = true, features = ["macros", "rt"] }

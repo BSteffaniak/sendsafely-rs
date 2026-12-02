@@ -218,4 +218,27 @@ mod tests {
         let found = SecureLink::find_all(&text);
         assert_eq!(found.len(), 2);
     }
+
+    proptest::proptest! {
+        #[test]
+        fn any_keycode_and_code_round_trip(code in "[A-Za-z0-9_-]{1,64}", seed in proptest::prelude::any::<u64>()) {
+            use rand::SeedableRng as _;
+            let keycode = Keycode::generate_with_rng(&mut rand::rngs::StdRng::seed_from_u64(seed));
+            let link = SecureLink::for_package(
+                "https://demo.sendsafely.com",
+                &PackageCode::new(code.clone()),
+                keycode.clone(),
+            )
+            .unwrap();
+            let parsed = SecureLink::parse(&link.expose_url()).unwrap();
+            proptest::prop_assert_eq!(parsed.package_code().as_str(), code.as_str());
+            proptest::prop_assert_eq!(parsed.keycode(), &keycode);
+        }
+
+        #[test]
+        fn parse_never_panics(input in ".{0,200}") {
+            let _ = SecureLink::parse(&input);
+            let _ = SecureLink::find_all(&input);
+        }
+    }
 }

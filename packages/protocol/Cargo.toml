@@ -24,9 +24,6 @@ thiserror         = { workspace = true }
 time              = { workspace = true }
 zeroize           = { workspace = true }
 
-[dev-dependencies]
-pretty_assertions = { workspace = true }
-
 [features]
 default = []
 

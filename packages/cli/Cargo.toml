@@ -1,0 +1,29 @@
+[package]
+authors.workspace      = true
+categories             = ["command-line-utilities", "cryptography"]
+description            = "Reference command-line client for the SendSafely Rust SDK"
+edition.workspace      = true
+keywords               = ["sendsafely", "cli", "encryption", "file-transfer"]
+license.workspace      = true
+name                   = "sendsafely_cli"
+readme.workspace       = true
+repository.workspace   = true
+rust-version.workspace = true
+version.workspace      = true
+
+[[bin]]
+name = "sendsafely"
+path = "src/main.rs"
+
+[dependencies]
+anyhow            = { workspace = true }
+clap              = { workspace = true }
+pretty_env_logger = { workspace = true }
+sendsafely        = { workspace = true, features = ["reqwest"] }
+serde_json        = { workspace = true }
+tokio             = { workspace = true, features = ["macros", "rt-multi-thread"] }
+
+[features]
+default = []
+
+fail-on-warnings = ["sendsafely/fail-on-warnings"]

@@ -1,0 +1,24 @@
+[package]
+authors.workspace      = true
+categories             = ["api-bindings", "cryptography"]
+description            = "Blocking (synchronous) facade over the SendSafely SDK"
+edition.workspace      = true
+keywords               = ["sendsafely", "blocking", "sync", "sdk"]
+license.workspace      = true
+name                   = "sendsafely_blocking"
+readme.workspace       = true
+repository.workspace   = true
+rust-version.workspace = true
+version.workspace      = true
+
+[package.metadata.docs.rs]
+all-features = true
+
+[dependencies]
+sendsafely = { workspace = true, features = ["reqwest"] }
+tokio      = { workspace = true, features = ["rt", "time"] }
+
+[features]
+default = []
+
+fail-on-warnings = ["sendsafely/fail-on-warnings"]

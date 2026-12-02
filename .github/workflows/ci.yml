@@ -1,0 +1,86 @@
+name: CI
+
+on:
+    push:
+        branches: [master]
+    pull_request:
+    schedule:
+        # Nightly live suite against a real SendSafely account.
+        - cron: "0 7 * * *"
+
+concurrency:
+    group: ci-${{ github.ref }}
+    cancel-in-progress: true
+
+env:
+    CARGO_TERM_COLOR: always
+
+jobs:
+    check:
+        name: Lint and test (${{ matrix.os }})
+        runs-on: ${{ matrix.os }}
+        strategy:
+            fail-fast: false
+            matrix:
+                os: [ubuntu-latest, macos-latest]
+        steps:
+            - uses: actions/checkout@v4
+            - uses: DeterminateSystems/nix-installer-action@v16
+            - uses: DeterminateSystems/magic-nix-cache-action@v8
+
+            - name: Clippy
+              run: nix develop --command cargo clippy --workspace --all-targets --all-features -- -D warnings
+
+            - name: Tests
+              run: nix develop --command cargo nextest run --no-fail-fast --all-features
+
+            - name: Doc tests
+              run: nix develop --command cargo test --doc --all-features
+
+            - name: Formatting
+              run: |
+                  nix develop --command cargo fmt --all -- --check
+                  nix develop --command taplo fmt --check
+
+            - name: Unused dependencies
+              run: nix develop --command cargo machete --with-metadata
+
+            - name: Workspace dependency policy
+              run: nix develop --command bash scripts/check-workspace-dependencies.sh
+
+    msrv:
+        name: MSRV
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+            - uses: dtolnay/rust-toolchain@1.88
+            - run: cargo check --workspace --all-features
+
+    windows:
+        name: Windows build
+        runs-on: windows-latest
+        steps:
+            - uses: actions/checkout@v4
+            - uses: dtolnay/rust-toolchain@stable
+            - run: cargo test --workspace --features sendsafely/testing,sendsafely_client/testing
+
+    deny:
+        name: cargo-deny
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+            - uses: EmbarkStudios/cargo-deny-action@v2
+
+    live:
+        name: Live suite
+        if: github.event_name == 'schedule'
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+            - uses: dtolnay/rust-toolchain@stable
+            - run: cargo test -p sendsafely_client --features reqwest --test live -- --ignored
+              env:
+                  SENDSAFELY_LIVE: "1"
+                  SENDSAFELY_HOST: ${{ secrets.SENDSAFELY_HOST }}
+                  SENDSAFELY_API_KEY: ${{ secrets.SENDSAFELY_API_KEY }}
+                  SENDSAFELY_API_SECRET: ${{ secrets.SENDSAFELY_API_SECRET }}

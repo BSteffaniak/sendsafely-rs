@@ -1,0 +1,53 @@
+[package]
+authors.workspace      = true
+categories             = ["api-bindings", "cryptography", "network-programming"]
+description            = "SendSafely SDK for Rust: end-to-end encrypted file transfer"
+edition.workspace      = true
+keywords               = ["sendsafely", "encryption", "file-transfer", "openpgp", "sdk"]
+license.workspace      = true
+name                   = "sendsafely"
+readme.workspace       = true
+repository.workspace   = true
+rust-version.workspace = true
+version.workspace      = true
+
+[package.metadata.docs.rs]
+all-features = true
+
+[dependencies]
+sendsafely_client    = { workspace = true }
+sendsafely_crypto    = { workspace = true }
+sendsafely_models    = { workspace = true }
+sendsafely_protocol  = { workspace = true }
+sendsafely_transport = { workspace = true }
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }
+
+[features]
+default = ["reqwest"]
+
+fail-on-warnings = [
+    "sendsafely_client/fail-on-warnings",
+    "sendsafely_crypto/fail-on-warnings",
+    "sendsafely_models/fail-on-warnings",
+    "sendsafely_protocol/fail-on-warnings",
+    "sendsafely_transport/fail-on-warnings",
+]
+
+# Tokio + reqwest with rustls (default).
+reqwest = ["sendsafely_client/reqwest"]
+# Tokio + reqwest with the platform's native TLS.
+reqwest-native-tls = ["sendsafely_client/reqwest-native-tls"]
+# switchy native HTTP on the switchy executor (bmux frontends).
+switchy = ["sendsafely_client/switchy"]
+# MockTransport for tests.
+testing = ["sendsafely_client/testing"]
+
+[[example]]
+name              = "send"
+required-features = ["reqwest"]
+
+[[example]]
+name              = "receive"
+required-features = ["reqwest"]
