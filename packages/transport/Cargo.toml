@@ -1,0 +1,48 @@
+[package]
+authors.workspace      = true
+categories             = ["network-programming", "asynchronous"]
+description            = "Pluggable HTTP transports for the SendSafely SDK (reqwest, switchy, mock)"
+edition.workspace      = true
+keywords               = ["sendsafely", "http", "transport"]
+license.workspace      = true
+name                   = "sendsafely_transport"
+readme.workspace       = true
+repository.workspace   = true
+rust-version.workspace = true
+version.workspace      = true
+
+[package.metadata.docs.rs]
+all-features = true
+
+[dependencies]
+sendsafely_protocol = { workspace = true }
+thiserror           = { workspace = true }
+
+# reqwest backend
+reqwest = { workspace = true, optional = true }
+tokio   = { workspace = true, optional = true, features = ["time"] }
+
+# switchy backend
+switchy_async = { workspace = true, optional = true, features = ["time"] }
+switchy_http  = { workspace = true, optional = true, features = ["net-switchy"] }
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["macros", "rt"] }
+
+[features]
+default = []
+
+fail-on-warnings = [
+    "sendsafely_protocol/fail-on-warnings",
+    "switchy_async?/fail-on-warnings",
+    "switchy_http?/fail-on-warnings",
+]
+
+# Tokio + reqwest (rustls).
+reqwest = ["dep:reqwest", "dep:tokio", "reqwest/rustls"]
+# reqwest with the platform's native TLS instead of rustls.
+reqwest-native-tls = ["dep:reqwest", "dep:tokio", "reqwest/native-tls"]
+# switchy_http's native HTTP/1.1 client on the switchy executor (bmux).
+switchy = ["dep:switchy_async", "dep:switchy_http"]
+# In-memory scripted transport for tests.
+testing = []
