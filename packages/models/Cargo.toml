@@ -1,0 +1,28 @@
+[package]
+authors.workspace      = true
+categories             = ["api-bindings", "data-structures"]
+description            = "Wire models, identifiers, and enums for the SendSafely REST API"
+edition.workspace      = true
+keywords               = ["sendsafely", "api", "models", "serde"]
+license.workspace      = true
+name                   = "sendsafely_models"
+readme.workspace       = true
+repository.workspace   = true
+rust-version.workspace = true
+version.workspace      = true
+
+[package.metadata.docs.rs]
+all-features = true
+
+[dependencies]
+serde      = { workspace = true }
+serde_json = { workspace = true }
+zeroize    = { workspace = true }
+
+[dev-dependencies]
+pretty_assertions = { workspace = true }
+
+[features]
+default = []
+
+fail-on-warnings = []

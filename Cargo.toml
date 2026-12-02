@@ -1,0 +1,98 @@
+[workspace]
+members  = ["packages/*"]
+resolver = "3"
+
+[workspace.package]
+authors      = ["Braden Steffaniak"]
+categories   = ["api-bindings", "cryptography", "network-programming"]
+edition      = "2024"
+keywords     = ["sendsafely", "encryption", "file-transfer", "openpgp", "sdk"]
+license      = "MIT OR Apache-2.0"
+readme       = "README.md"
+repository   = "https://github.com/BSteffaniak/sendsafely-rs"
+rust-version = "1.88"
+version      = "0.1.0"
+
+[workspace.dependencies]
+# Internal
+sendsafely           = { version = "0.1.0", default-features = false, path = "packages/sendsafely" }
+sendsafely_blocking  = { version = "0.1.0", default-features = false, path = "packages/blocking" }
+sendsafely_cli       = { version = "0.1.0", default-features = false, path = "packages/cli" }
+sendsafely_client    = { version = "0.1.0", default-features = false, path = "packages/client" }
+sendsafely_crypto    = { version = "0.1.0", default-features = false, path = "packages/crypto" }
+sendsafely_models    = { version = "0.1.0", default-features = false, path = "packages/models" }
+sendsafely_protocol  = { version = "0.1.0", default-features = false, path = "packages/protocol" }
+sendsafely_transport = { version = "0.1.0", default-features = false, path = "packages/transport" }
+
+# Upstream (switchy follows MoosicBox master until it is consumed from crates.io)
+switchy_async = { git = "https://github.com/MoosicBox/MoosicBox", branch = "master", default-features = false }
+switchy_http  = { git = "https://github.com/MoosicBox/MoosicBox", branch = "master", default-features = false }
+
+# Crypto — versions aligned with the RustCrypto generation used by `pgp` so each
+# primitive resolves once.
+base64 = { version = "0.22.1", default-features = false, features = ["std"] }
+hex = { version = "0.4.3", default-features = false, features = ["std"] }
+hmac = { version = "0.12.1", default-features = false }
+pbkdf2 = { version = "0.12.2", default-features = false, features = ["hmac"] }
+pgp = { version = "0.21.1", default-features = false }
+rand = { version = "0.8.5", default-features = false, features = [
+    "std",
+    "std_rng",
+] }
+sha2 = { version = "0.10.9", default-features = false }
+subtle = { version = "2.6.1", default-features = false }
+zeroize = { version = "1.9.2", default-features = false, features = [
+    "alloc",
+    "zeroize_derive",
+] }
+
+# General
+anyhow = { version = "1.0.105", default-features = false, features = ["std"] }
+bytes = { version = "1.12.2", default-features = false, features = ["std"] }
+clap = { version = "4.6.10", default-features = false, features = [
+    "color",
+    "derive",
+    "env",
+    "error-context",
+    "help",
+    "std",
+    "suggestions",
+    "usage",
+] }
+futures-util = { version = "0.3.34", default-features = false, features = [
+    "alloc",
+    "std",
+] }
+log = { version = "0.4.35", default-features = false }
+percent-encoding = { version = "2.3.2", default-features = false, features = [
+    "std",
+] }
+pretty_env_logger = { version = "0.6.0", default-features = false }
+reqwest = { version = "0.13.5", default-features = false, features = ["http2"] }
+serde = { version = "1.0.229", default-features = false, features = [
+    "derive",
+    "std",
+] }
+serde_json = { version = "1.0.154", default-features = false, features = [
+    "std",
+] }
+thiserror = { version = "2.0.21", default-features = false, features = ["std"] }
+time = { version = "0.3.55", default-features = false, features = [
+    "formatting",
+    "std",
+] }
+tokio = { version = "1.54.1", default-features = false }
+url = { version = "2.5.9", default-features = false, features = ["std"] }
+
+# Testing
+pretty_assertions = { version = "1.4.1", default-features = false, features = [
+    "std",
+] }
+proptest = { version = "1.12.0", default-features = false, features = ["std"] }
+tempfile = { version = "3.27.0", default-features = false }
+
+[profile.release]
+codegen-units = 1
+lto           = "fat"
+opt-level     = 3
+strip         = "symbols"

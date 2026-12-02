@@ -1,0 +1,9 @@
+doc-valid-idents = [
+    "SendSafely",
+    "OpenPGP",
+    "OAuth",
+    "PBKDF2",
+    "HMAC",
+    "..",
+    "S3",
+]
