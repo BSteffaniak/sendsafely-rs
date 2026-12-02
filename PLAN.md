@@ -535,3 +535,38 @@ Decisions:
   `SENDSAFELY_API_SECRET` through env or a gitignored `.env` (loaded with
   `dotenv_if_exists` in `.envrc`). Tests are `#[ignore]` and gated on `SENDSAFELY_LIVE=1`.
   Nightly CI uses repository secrets.
+
+---
+
+## Implementation status (2026-12-02)
+
+**sendsafely-rs:** every crate in 1.2 is implemented, covering the full API surface
+in 1.5. 67 tests pass: crypto vectors cross-checked with Python and GnuPG,
+end-to-end send and receive against an in-memory fake server, and proptest link
+round trips. Clippy (pedantic + nursery), fmt, taplo, machete, the dependency
+policy, and cargo-deny are clean.
+
+Deviations from the plan:
+- The client exposes flat methods (`client.add_recipient(..)`) instead of grouped
+  sub-API handles, which keeps lifetimes simple for UI callers.
+- cargo-deny ignores three advisories that come in transitively through `pgp`
+  0.21, with written justifications. Revisit when bumping `pgp`.
+- The live suite (`packages/client/tests/live.rs`) is written but has **not been
+  run yet**, because it needs real credentials. Run it before relying on S3
+  multi-part ordering, proxy fallback, and date formats.
+
+**sendsafely-tui:** all crates in 2.1 are implemented. The `ssafe` binary is
+smoke-tested in a real pseudo-terminal (renders, takes input, restores the
+terminal).
+
+Deviations from the plan:
+- Config uses `toml` + `dirs` directly instead of `bmux_config_composition`.
+- The TUI draws its own panels, gradient progress bars, sparklines, and inputs on
+  bmux `PaintCx`, and uses bmux `UniformList` plus the runtime, terminal I/O, and
+  clipboard. This gives tighter visual control than the stock components.
+- `sendsafely` is a path dependency on `../sendsafely-rs` until that repo is
+  pushed.
+- Not yet in the TUI, though the SDK supports them: workspace directory browsing
+  (the Workspaces tab lists workspaces only), contact-group and Dropzone
+  management screens, the QR code, and the onboarding wizard's password/2FA path
+  (the CLI's `ssafe login --password` covers it).
