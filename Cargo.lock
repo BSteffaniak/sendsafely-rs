@@ -2252,6 +2252,25 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8a7852d02fc848982e0c167ef163aaff9cd91dc640ba85e263cb1ce46fae51cd"
 
 [[package]]
+name = "sendsafely_client"
+version = "0.1.0"
+dependencies = [
+ "futures-util",
+ "log",
+ "pretty_assertions",
+ "sendsafely_crypto",
+ "sendsafely_models",
+ "sendsafely_protocol",
+ "sendsafely_transport",
+ "serde_json",
+ "tempfile",
+ "thiserror",
+ "time",
+ "tokio",
+ "zeroize",
+]
+
+[[package]]
 name = "sendsafely_crypto"
 version = "0.1.0"
 dependencies = [

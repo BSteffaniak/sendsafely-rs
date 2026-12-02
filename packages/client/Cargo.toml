@@ -1,0 +1,48 @@
+[package]
+authors.workspace      = true
+categories             = ["api-bindings", "network-programming", "cryptography"]
+description            = "High-level async SendSafely client: packages, transfers, keycode sync, workspaces"
+edition.workspace      = true
+keywords               = ["sendsafely", "sdk", "encryption", "file-transfer"]
+license.workspace      = true
+name                   = "sendsafely_client"
+readme.workspace       = true
+repository.workspace   = true
+rust-version.workspace = true
+version.workspace      = true
+
+[package.metadata.docs.rs]
+all-features = true
+
+[dependencies]
+futures-util         = { workspace = true }
+log                  = { workspace = true }
+sendsafely_crypto    = { workspace = true }
+sendsafely_models    = { workspace = true }
+sendsafely_protocol  = { workspace = true }
+sendsafely_transport = { workspace = true }
+serde_json           = { workspace = true }
+thiserror            = { workspace = true }
+time                 = { workspace = true }
+zeroize              = { workspace = true }
+
+[dev-dependencies]
+pretty_assertions    = { workspace = true }
+sendsafely_transport = { workspace = true, features = ["testing"] }
+tempfile             = { workspace = true }
+tokio                = { workspace = true, features = ["macros", "rt"] }
+
+[features]
+default = []
+
+fail-on-warnings = [
+    "sendsafely_crypto/fail-on-warnings",
+    "sendsafely_models/fail-on-warnings",
+    "sendsafely_protocol/fail-on-warnings",
+    "sendsafely_transport/fail-on-warnings",
+]
+
+reqwest            = ["sendsafely_transport/reqwest"]
+reqwest-native-tls = ["sendsafely_transport/reqwest-native-tls"]
+switchy            = ["sendsafely_transport/switchy"]
+testing            = ["sendsafely_transport/testing"]
