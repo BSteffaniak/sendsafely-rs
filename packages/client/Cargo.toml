@@ -19,6 +19,7 @@ futures-util         = { workspace = true }
 log                  = { workspace = true }
 sendsafely_crypto    = { workspace = true }
 sendsafely_models    = { workspace = true }
+sendsafely_oauth     = { workspace = true }
 sendsafely_protocol  = { workspace = true }
 sendsafely_transport = { workspace = true }
 serde_json           = { workspace = true }
@@ -27,6 +28,7 @@ time                 = { workspace = true }
 zeroize              = { workspace = true }
 
 [dev-dependencies]
+percent-encoding     = { workspace = true }
 sendsafely_transport = { workspace = true, features = ["testing"] }
 tempfile             = { workspace = true }
 tokio                = { workspace = true, features = ["macros", "rt"] }
@@ -37,6 +39,7 @@ default = []
 fail-on-warnings = [
     "sendsafely_crypto/fail-on-warnings",
     "sendsafely_models/fail-on-warnings",
+    "sendsafely_oauth/fail-on-warnings",
     "sendsafely_protocol/fail-on-warnings",
     "sendsafely_transport/fail-on-warnings",
 ]

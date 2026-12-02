@@ -13,6 +13,7 @@ use sendsafely_protocol::{
 use sendsafely_transport::Transport;
 use time::OffsetDateTime;
 
+use crate::oauth::OAuthSession;
 use crate::{ClientConfig, Error, Result};
 
 /// Source of the current time (injectable for deterministic tests).
@@ -25,6 +26,7 @@ struct Inner<T> {
     config: ClientConfig,
     clock: Box<Clock>,
     jitter_seed: AtomicU64,
+    oauth: Option<Arc<OAuthSession>>,
 }
 
 /// An asynchronous SendSafely client.
@@ -59,6 +61,7 @@ pub struct ClientBuilder<T> {
     config: ClientConfig,
     transport: T,
     clock: Option<Box<Clock>>,
+    oauth: Option<Arc<OAuthSession>>,
 }
 
 impl ClientBuilder<()> {
@@ -71,6 +74,7 @@ impl ClientBuilder<()> {
             config: ClientConfig::default(),
             transport: (),
             clock: None,
+            oauth: None,
         }
     }
 }
@@ -87,6 +91,14 @@ impl<T> ClientBuilder<T> {
     #[must_use]
     pub fn oauth_token(mut self, token: impl Into<String>) -> Self {
         self.credentials = Credentials::bearer(token);
+        self
+    }
+
+    /// Authenticate with a self-refreshing OAuth session (browser sign-in).
+    #[must_use]
+    pub fn oauth(mut self, session: OAuthSession) -> Self {
+        self.credentials = Credentials::bearer(String::new());
+        self.oauth = Some(Arc::new(session));
         self
     }
 
@@ -134,6 +146,7 @@ impl<T> ClientBuilder<T> {
             config: self.config,
             transport,
             clock: self.clock,
+            oauth: self.oauth,
         }
     }
 }
@@ -152,6 +165,7 @@ impl<T: Transport> ClientBuilder<T> {
                     .clock
                     .unwrap_or_else(|| Box::new(OffsetDateTime::now_utc)),
                 jitter_seed: AtomicU64::new(0),
+                oauth: self.oauth,
             }),
         }
     }
@@ -230,14 +244,42 @@ impl<T: Transport> Client<T> {
     /// Whether the client authenticates with OAuth.
     #[must_use]
     pub fn is_oauth(&self) -> bool {
-        self.inner.credentials.is_oauth()
+        self.inner.oauth.is_some() || self.inner.credentials.is_oauth()
     }
 
+    /// The OAuth session, when signed in with OAuth.
+    #[must_use]
+    pub fn oauth_session(&self) -> Option<&OAuthSession> {
+        self.inner.oauth.as_deref()
+    }
+
+    /// Gate a trusted-device operation under OAuth. By default it is
+    /// attempted (the server decides); `oauth_trusted_device = false`
+    /// refuses up front.
     pub(crate) fn require_keycode_access(&self, operation: &'static str) -> Result<()> {
-        if self.is_oauth() {
+        if self.is_oauth() && !self.inner.config.oauth_trusted_device {
             Err(Error::UnsupportedWithOAuth(operation))
         } else {
             Ok(())
+        }
+    }
+
+    /// Translate an authorization failure of a trusted-device operation
+    /// under OAuth into [`Error::UnsupportedWithOAuth`], so callers can fall
+    /// back to API-key credentials.
+    pub(crate) fn device_result<O>(&self, operation: &'static str, result: Result<O>) -> Result<O> {
+        match result {
+            Err(
+                Error::OAuthTokenInvalid
+                | Error::OAuthInsufficientScope
+                | Error::Api {
+                    response:
+                        sendsafely_models::ApiResponse::Denied
+                        | sendsafely_models::ApiResponse::AuthenticationFailed,
+                    ..
+                },
+            ) if self.is_oauth() => Err(Error::UnsupportedWithOAuth(operation)),
+            other => other,
         }
     }
 
@@ -249,10 +291,18 @@ impl<T: Transport> Client<T> {
     /// and debugging; the signature covers the current time).
     #[must_use]
     pub fn build_request<E: Endpoint + ?Sized>(&self, endpoint: &E) -> HttpRequest {
+        self.build_request_with(endpoint, &self.inner.credentials)
+    }
+
+    fn build_request_with<E: Endpoint + ?Sized>(
+        &self,
+        endpoint: &E,
+        credentials: &Credentials,
+    ) -> HttpRequest {
         let timestamp = format_timestamp((self.inner.clock)());
         let ctx = RequestContext {
             host: &self.inner.host,
-            credentials: &self.inner.credentials,
+            credentials,
             timestamp: &timestamp,
             client_version: self.inner.config.client_version.as_deref(),
             request_api: self.inner.config.request_api.as_deref(),
@@ -270,7 +320,32 @@ impl<T: Transport> Client<T> {
     ///
     /// * [`Error`] for transport, protocol, and API failures
     pub async fn call_once<E: Endpoint + Sync>(&self, endpoint: &E) -> Result<E::Output> {
-        let request = self.build_request(endpoint);
+        let Some(session) = &self.inner.oauth else {
+            return self.send_with(endpoint, &self.inner.credentials).await;
+        };
+        let token = session.access_token(&self.inner.transport).await?;
+        match self
+            .send_with(endpoint, &Credentials::bearer(token.as_str()))
+            .await
+        {
+            // The token may have been revoked or expired early: refresh once.
+            Err(Error::OAuthTokenInvalid) => {
+                let fresh = session
+                    .refresh_after_rejection(&self.inner.transport, &token)
+                    .await?;
+                self.send_with(endpoint, &Credentials::bearer(fresh.as_str()))
+                    .await
+            }
+            other => other,
+        }
+    }
+
+    async fn send_with<E: Endpoint + Sync>(
+        &self,
+        endpoint: &E,
+        credentials: &Credentials,
+    ) -> Result<E::Output> {
+        let request = self.build_request_with(endpoint, credentials);
         log::debug!(
             "{} {}",
             request.method,

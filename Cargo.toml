@@ -17,6 +17,7 @@ sendsafely           = { version = "0.1.0", default-features = false, path = "pa
 sendsafely_client    = { version = "0.1.0", default-features = false, path = "packages/client" }
 sendsafely_crypto    = { version = "0.1.0", default-features = false, path = "packages/crypto" }
 sendsafely_models    = { version = "0.1.0", default-features = false, path = "packages/models" }
+sendsafely_oauth     = { version = "0.1.0", default-features = false, path = "packages/oauth" }
 sendsafely_protocol  = { version = "0.1.0", default-features = false, path = "packages/protocol" }
 sendsafely_transport = { version = "0.1.0", default-features = false, path = "packages/transport" }
 

@@ -97,6 +97,35 @@ pub mod protocol {
     pub use sendsafely_protocol::*;
 }
 
+/// OAuth 2.1 browser sign-in (authorization code + PKCE, refresh, revocation).
+///
+/// ```no_run
+/// # #[cfg(all(feature = "reqwest", feature = "oauth-loopback"))]
+/// # async fn demo() -> sendsafely::Result<()> {
+/// use std::time::Duration;
+/// use sendsafely::oauth::{AuthorizationRequest, DEFAULT_CLIENT_ID, DEFAULT_ISSUER, DEFAULT_SCOPES};
+/// use sendsafely::{Client, OAuthSession};
+///
+/// let host = "https://acme.sendsafely.com";
+/// let transport = sendsafely::transport::ReqwestTransport::new()?;
+/// let metadata = sendsafely::oauth::discover(&transport, DEFAULT_ISSUER).await?;
+/// let listener = sendsafely::oauth::loopback::LoopbackListener::bind()?;
+/// let request = AuthorizationRequest::new(metadata.clone(), DEFAULT_CLIENT_ID, listener.redirect_uri(), host, DEFAULT_SCOPES);
+/// println!("Open {}", request.url());
+/// let params = listener.wait(Duration::from_secs(300))?; // run on a blocking thread in real apps
+/// let code = request.parse_redirect(&params)?;
+/// let tokens = sendsafely::oauth::exchange_code(&transport, &request, &code).await?;
+/// let session = OAuthSession::new(metadata, DEFAULT_CLIENT_ID, host, tokens)
+///     .on_refresh(|t| { /* persist t.refresh_token */ });
+/// let client = Client::builder(host).oauth(session).transport(transport).build();
+/// println!("{}", client.user_info().await?.email);
+/// # Ok(())
+/// # }
+/// ```
+pub mod oauth {
+    pub use sendsafely_oauth::*;
+}
+
 /// HTTP transports.
 pub mod transport {
     pub use sendsafely_transport::*;

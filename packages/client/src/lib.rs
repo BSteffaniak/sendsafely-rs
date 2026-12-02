@@ -26,6 +26,7 @@ mod contacts;
 mod error;
 mod keys;
 mod messages;
+mod oauth;
 mod packages;
 mod recipients;
 mod send;
@@ -38,8 +39,10 @@ pub use client::{Client, ClientBuilder};
 pub use config::{ClientConfig, RetryPolicy, UploadMode};
 pub use error::Error;
 pub use keys::{DeviceKey, RegisteredDevice};
+pub use oauth::{OAuthSession, RefreshCallback};
 pub use packages::{CreatePackageOptions, FinalizeOptions, Finalized, PackageHandle};
 pub use send::{SendEvent, SendOutcome, SendProgressFn, SendRequest, SendSms};
+pub use sendsafely_oauth as oauth_flow;
 pub use transfer::{
     BytesSource, DownloadOptions, DownloadSink, FileSink, FileSource, ProgressFn, TransferEvent,
     UploadOptions, UploadSource, VecSink,

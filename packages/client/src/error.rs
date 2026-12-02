@@ -22,9 +22,21 @@ pub enum Error {
     /// The package requires a password.
     #[error("this package requires a password")]
     PasswordRequired,
-    /// The OAuth token was rejected.
+    /// The OAuth token was rejected (and could not be refreshed).
     #[error("OAuth token is invalid or expired")]
     OAuthTokenInvalid,
+    /// The OAuth token lacks a required scope.
+    #[error("OAuth token lacks the required scope")]
+    OAuthInsufficientScope,
+    /// The OAuth service is temporarily unavailable.
+    #[error("OAuth service temporarily unavailable")]
+    OAuthTemporarilyUnavailable {
+        /// Seconds to wait, when given.
+        retry_after: Option<u64>,
+    },
+    /// Signing in or refreshing the OAuth session failed.
+    #[error("OAuth error: {0}")]
+    OAuth(#[from] sendsafely_oauth::OAuthError),
     /// The operation needs trusted-device/keycode access, which OAuth
     /// credentials do not have.
     #[error("{0} is not available with OAuth credentials")]
@@ -66,6 +78,7 @@ impl Error {
             Self::Transport(e) => e.is_retryable(),
             Self::Protocol(e) => e.is_retryable(),
             Self::Api { response, .. } => matches!(response, ApiResponse::Timeout),
+            Self::OAuthTemporarilyUnavailable { .. } => true,
             _ => false,
         }
     }
@@ -92,6 +105,10 @@ impl From<ProtocolError> for Error {
                 errors,
             },
             ProtocolError::OAuthTokenInvalid => Self::OAuthTokenInvalid,
+            ProtocolError::OAuthInsufficientScope => Self::OAuthInsufficientScope,
+            ProtocolError::OAuthTemporarilyUnavailable { retry_after } => {
+                Self::OAuthTemporarilyUnavailable { retry_after }
+            }
             other => Self::Protocol(other),
         }
     }

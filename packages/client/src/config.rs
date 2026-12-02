@@ -81,6 +81,9 @@ pub struct ClientConfig {
     pub request_api: Option<String>,
     /// Page size for list endpoints.
     pub page_size: u64,
+    /// Under OAuth, attempt trusted-device operations and let the server
+    /// decide (`true`), or refuse them up front (`false`).
+    pub oauth_trusted_device: bool,
 }
 
 impl Default for ClientConfig {
@@ -94,6 +97,7 @@ impl Default for ClientConfig {
             client_version: None,
             request_api: None,
             page_size: 100,
+            oauth_trusted_device: true,
         }
     }
 }

@@ -1,0 +1,14 @@
+{
+  "client_id": "https://bsteffaniak.github.io/sendsafely-rs/oauth/ssafe.json",
+  "client_name": "ssafe",
+  "client_uri": "https://github.com/BSteffaniak/sendsafely-tui",
+  "software_id": "dev.bsteffaniak.ssafe",
+  "redirect_uris": [
+    "http://127.0.0.1/callback",
+    "http://localhost/callback"
+  ],
+  "grant_types": ["authorization_code", "refresh_token"],
+  "response_types": ["code"],
+  "token_endpoint_auth_method": "none",
+  "scope": "api:read api:write offline_access"
+}

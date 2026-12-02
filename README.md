@@ -57,6 +57,20 @@ for file in &package.package().files {
 
 Synchronous programs can use `sendsafely_blocking::BlockingClient`.
 
+### Browser sign-in (OAuth 2.1)
+
+`sendsafely::oauth` implements SendSafely's OAuth flow for native apps:
+discovery, PKCE, a loopback redirect listener (feature `oauth-loopback`),
+code exchange, and revocation. `OAuthSession` plugs into the client and
+refreshes access tokens on its own, persisting rotated refresh tokens through
+a callback. No client registration is needed: the default `client_id` is the
+metadata document in [`docs/oauth/ssafe.json`](docs/oauth/ssafe.json).
+
+Trusted-device operations are *attempted* under OAuth. If the server refuses
+them, they return `Error::UnsupportedWithOAuth` so apps can fall back to an
+API key, and `finalize` still succeeds because the link carries the keycode.
+OAuth must be enabled for the organization (`ALLOW_OAUTH_AS`).
+
 ### Reference CLI
 
 ```sh

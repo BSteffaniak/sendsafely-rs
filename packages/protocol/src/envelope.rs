@@ -27,6 +27,25 @@ impl Envelope {
     /// * [`ProtocolError::Http`] for an error status without a JSON body
     /// * [`ProtocolError::UnexpectedBody`] for an empty or non-JSON body
     pub fn parse(response: &HttpResponse) -> Result<Self, ProtocolError> {
+        // OAuth challenges are signalled by headers, whatever the body says.
+        let challenge = response
+            .header("www-authenticate")
+            .map(str::to_ascii_lowercase)
+            .unwrap_or_default();
+        match response.status {
+            401 if challenge.contains("bearer") => return Err(ProtocolError::OAuthTokenInvalid),
+            403 if challenge.contains("insufficient_scope") => {
+                return Err(ProtocolError::OAuthInsufficientScope);
+            }
+            503 if response.header("retry-after").is_some() || challenge.contains("bearer") => {
+                return Err(ProtocolError::OAuthTemporarilyUnavailable {
+                    retry_after: response
+                        .header("retry-after")
+                        .and_then(|v| v.trim().parse().ok()),
+                });
+            }
+            _ => {}
+        }
         let parsed = serde_json::from_slice::<Value>(&response.body)
             .ok()
             .and_then(|v| match v {
@@ -200,6 +219,45 @@ mod tests {
             Envelope::parse(&resp(401, "Unauthorized")),
             Err(ProtocolError::OAuthTokenInvalid)
         ));
+    }
+
+    #[test]
+    fn oauth_challenges() {
+        let with = |status, headers: Vec<(&str, &str)>| HttpResponse {
+            status,
+            headers: headers
+                .into_iter()
+                .map(|(k, v)| (k.to_owned(), v.to_owned()))
+                .collect(),
+            body: br#"{"response":"FAIL"}"#.to_vec(),
+        };
+        assert!(matches!(
+            Envelope::parse(&with(
+                401,
+                vec![("WWW-Authenticate", "Bearer error=\"invalid_token\"")]
+            )),
+            Err(ProtocolError::OAuthTokenInvalid)
+        ));
+        assert!(matches!(
+            Envelope::parse(&with(
+                403,
+                vec![(
+                    "WWW-Authenticate",
+                    "Bearer error=\"insufficient_scope\", scope=\"api:write\""
+                )]
+            )),
+            Err(ProtocolError::OAuthInsufficientScope)
+        ));
+        assert!(matches!(
+            Envelope::parse(&with(503, vec![("Retry-After", "30")])),
+            Err(ProtocolError::OAuthTemporarilyUnavailable {
+                retry_after: Some(30)
+            })
+        ));
+        assert!(
+            Envelope::parse(&with(403, vec![])).is_ok(),
+            "plain 403 keeps the envelope"
+        );
     }
 
     #[test]

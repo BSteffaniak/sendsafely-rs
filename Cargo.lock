@@ -2471,6 +2471,7 @@ dependencies = [
  "sendsafely_client",
  "sendsafely_crypto",
  "sendsafely_models",
+ "sendsafely_oauth",
  "sendsafely_protocol",
  "sendsafely_transport",
  "tokio",
@@ -2502,8 +2503,10 @@ version = "0.1.0"
 dependencies = [
  "futures-util",
  "log",
+ "percent-encoding",
  "sendsafely_crypto",
  "sendsafely_models",
+ "sendsafely_oauth",
  "sendsafely_protocol",
  "sendsafely_transport",
  "serde_json",
@@ -2539,6 +2542,24 @@ version = "0.1.0"
 dependencies = [
  "serde",
  "serde_json",
+ "zeroize",
+]
+
+[[package]]
+name = "sendsafely_oauth"
+version = "0.1.0"
+dependencies = [
+ "base64 0.22.1",
+ "rand 0.8.8",
+ "sendsafely_protocol",
+ "sendsafely_transport",
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror",
+ "time",
+ "tokio",
+ "url",
  "zeroize",
 ]
 

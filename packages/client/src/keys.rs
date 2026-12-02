@@ -65,12 +65,14 @@ impl<T: Transport> Client<T> {
         description: &str,
     ) -> Result<RegisteredDevice> {
         self.require_keycode_access("registering a trusted device")?;
-        let info = self
-            .call_once(&AddPublicKey {
+        let info = self.device_result(
+            "registering a trusted device",
+            self.call_once(&AddPublicKey {
                 public_key: keypair.public_armored().to_owned(),
                 description: description.to_owned(),
             })
-            .await?;
+            .await,
+        )?;
         Ok(RegisteredDevice {
             key: DeviceKey {
                 public_key_id: info.id.clone(),
@@ -101,12 +103,16 @@ impl<T: Transport> Client<T> {
     /// * [`crate::Error::Crypto`] if a listed public key is unusable
     pub async fn sync_keycode(&self, handle: &PackageHandle) -> Result<usize> {
         self.require_keycode_access("keycode sync")?;
-        let keys = self
-            .call(&GetPackagePublicKeys {
-                package_id: handle.id().clone(),
-            })
-            .await?;
-        self.upload_keycode_to(handle, &keys).await
+        let result = async {
+            let keys = self
+                .call(&GetPackagePublicKeys {
+                    package_id: handle.id().clone(),
+                })
+                .await?;
+            self.upload_keycode_to(handle, &keys).await
+        }
+        .await;
+        self.device_result("keycode sync", result)
     }
 
     /// Encrypt the package keycode to one recipient's trusted devices.
@@ -120,13 +126,17 @@ impl<T: Transport> Client<T> {
         recipient_id: &RecipientId,
     ) -> Result<usize> {
         self.require_keycode_access("keycode sync")?;
-        let keys = self
-            .call(&GetRecipientPublicKeys {
-                package_id: handle.id().clone(),
-                recipient_id: recipient_id.clone(),
-            })
-            .await?;
-        self.upload_keycode_to(handle, &keys).await
+        let result = async {
+            let keys = self
+                .call(&GetRecipientPublicKeys {
+                    package_id: handle.id().clone(),
+                    recipient_id: recipient_id.clone(),
+                })
+                .await?;
+            self.upload_keycode_to(handle, &keys).await
+        }
+        .await;
+        self.device_result("keycode sync", result)
     }
 
     async fn upload_keycode_to(
@@ -163,12 +173,14 @@ impl<T: Transport> Client<T> {
         device: &DeviceKey,
     ) -> Result<Keycode> {
         self.require_keycode_access("trusted-device keycode recovery")?;
-        let armored = self
-            .call(&GetEncryptedKeycode {
+        let armored = self.device_result(
+            "trusted-device keycode recovery",
+            self.call(&GetEncryptedKeycode {
                 package_id: package_id.clone(),
                 public_key_id: device.public_key_id.clone(),
             })
-            .await?;
+            .await,
+        )?;
         Ok(device.keypair.decrypt_keycode(&armored)?)
     }
 

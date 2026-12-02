@@ -18,6 +18,7 @@ all-features = true
 sendsafely_client    = { workspace = true }
 sendsafely_crypto    = { workspace = true }
 sendsafely_models    = { workspace = true }
+sendsafely_oauth     = { workspace = true }
 sendsafely_protocol  = { workspace = true }
 sendsafely_transport = { workspace = true }
 
@@ -31,6 +32,7 @@ fail-on-warnings = [
     "sendsafely_client/fail-on-warnings",
     "sendsafely_crypto/fail-on-warnings",
     "sendsafely_models/fail-on-warnings",
+    "sendsafely_oauth/fail-on-warnings",
     "sendsafely_protocol/fail-on-warnings",
     "sendsafely_transport/fail-on-warnings",
 ]
@@ -41,6 +43,8 @@ reqwest = ["sendsafely_client/reqwest"]
 reqwest-native-tls = ["sendsafely_client/reqwest-native-tls"]
 # switchy native HTTP on the switchy executor (bmux frontends).
 switchy = ["sendsafely_client/switchy"]
+# Loopback listener for browser sign-in (CLIs, desktop apps).
+oauth-loopback = ["sendsafely_oauth/loopback"]
 # MockTransport for tests.
 testing = ["sendsafely_client/testing"]
 

@@ -1,0 +1,43 @@
+[package]
+authors.workspace      = true
+categories             = ["authentication", "api-bindings"]
+description            = "OAuth 2.1 (authorization code + PKCE) for the SendSafely SDK: discovery, browser sign-in, token refresh"
+edition.workspace      = true
+keywords               = ["sendsafely", "oauth", "pkce", "authentication"]
+license.workspace      = true
+name                   = "sendsafely_oauth"
+readme.workspace       = true
+repository.workspace   = true
+rust-version.workspace = true
+version.workspace      = true
+
+[package.metadata.docs.rs]
+all-features = true
+
+[dependencies]
+base64               = { workspace = true }
+rand                 = { workspace = true }
+sendsafely_protocol  = { workspace = true }
+sendsafely_transport = { workspace = true }
+serde                = { workspace = true }
+serde_json           = { workspace = true }
+sha2                 = { workspace = true }
+thiserror            = { workspace = true }
+time                 = { workspace = true }
+url                  = { workspace = true }
+zeroize              = { workspace = true }
+
+[dev-dependencies]
+sendsafely_transport = { workspace = true, features = ["testing"] }
+tokio                = { workspace = true, features = ["macros", "rt"] }
+
+[features]
+default = []
+
+fail-on-warnings = [
+    "sendsafely_protocol/fail-on-warnings",
+    "sendsafely_transport/fail-on-warnings",
+]
+
+# A blocking std-net loopback listener for the browser redirect (RFC 8252).
+loopback = []

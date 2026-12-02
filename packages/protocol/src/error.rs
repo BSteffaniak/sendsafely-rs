@@ -46,6 +46,17 @@ pub enum ProtocolError {
     /// The OAuth token was rejected (HTTP 401).
     #[error("OAuth token is invalid or expired")]
     OAuthTokenInvalid,
+    /// The OAuth token lacks a scope this endpoint requires (HTTP 403 with
+    /// a `WWW-Authenticate: Bearer error="insufficient_scope"` challenge).
+    #[error("OAuth token lacks the required scope")]
+    OAuthInsufficientScope,
+    /// The OAuth validation service is temporarily unavailable (HTTP 503
+    /// with `Retry-After`); the API fails closed.
+    #[error("OAuth service temporarily unavailable")]
+    OAuthTemporarilyUnavailable {
+        /// Seconds to wait, when given.
+        retry_after: Option<u64>,
+    },
 }
 
 impl ProtocolError {
@@ -66,6 +77,7 @@ impl ProtocolError {
                 matches!(*status, 408 | 429 | 500..=599)
             }
             Self::Api { response, .. } => matches!(response, ApiResponse::Timeout),
+            Self::OAuthTemporarilyUnavailable { .. } => true,
             _ => false,
         }
     }

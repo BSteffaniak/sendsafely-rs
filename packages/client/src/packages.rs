@@ -352,8 +352,14 @@ impl<T: Transport> Client<T> {
         handle: &PackageHandle,
         options: &FinalizeOptions,
     ) -> Result<Finalized> {
-        if !self.is_oauth() {
-            self.sync_keycode(handle).await?;
+        // Give every trusted device the keycode. Under OAuth the server may
+        // refuse device operations; the link still carries the keycode then.
+        match self.sync_keycode(handle).await {
+            Ok(_) => {}
+            Err(Error::UnsupportedWithOAuth(op)) => {
+                log::info!("{op} unavailable with this OAuth token; recipients use the link");
+            }
+            Err(e) => return Err(e),
         }
         let outcome = self
             .call_once(&FinalizePackage {
