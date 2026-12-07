@@ -37,6 +37,10 @@ pub use reqwest_impl::ReqwestTransport;
 #[cfg(feature = "switchy")]
 pub use switchy_impl::SwitchyTransport;
 
+/// `User-Agent` sent by the built-in transports. SendSafely's CDN answers
+/// requests without one with HTTP 403.
+pub const USER_AGENT: &str = sendsafely_protocol::SDK_VERSION;
+
 /// Default per-request timeout.
 pub const DEFAULT_TIMEOUT: Duration = Duration::from_secs(120);
 

@@ -5,7 +5,18 @@ use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use rand::RngCore as _;
 use url::Url;
 
+use sendsafely_protocol::{HttpRequest, Method};
+use sendsafely_transport::Transport;
+
 use crate::{AuthServerMetadata, OAuthError, Pkce};
+
+/// An OAuth error body (`error` / `error_description`).
+#[derive(serde::Deserialize)]
+struct ErrorBody {
+    error: String,
+    #[serde(default)]
+    error_description: Option<String>,
+}
 
 /// Query parameters received on the redirect URI.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -108,6 +119,38 @@ impl AuthorizationRequest {
         format!("{endpoint}{separator}{}", query.finish())
     }
 
+    /// Ask the authorization endpoint about this request before opening a
+    /// browser, so problems the server reports up front (an unknown client,
+    /// a disallowed redirect URI) fail fast instead of stranding the user
+    /// on an error page.
+    ///
+    /// Sends the same unauthenticated GET the browser would (no cookies,
+    /// no credentials). A redirect or sign-in page means the request is
+    /// acceptable; a JSON OAuth error means it is not.
+    ///
+    /// # Errors
+    ///
+    /// * [`OAuthError::Server`] with the server's `error` (e.g. `invalid_client`)
+    /// * [`OAuthError::Transport`] if the server is unreachable
+    pub async fn preflight<T: Transport>(&self, transport: &T) -> Result<(), OAuthError> {
+        let mut request = HttpRequest::raw(Method::Get, self.url(), Vec::new());
+        request
+            .headers
+            .push(("Accept".into(), "text/html,application/json".into()));
+        let response = transport.send(request).await?;
+        if response.status < 400 {
+            return Ok(());
+        }
+        match serde_json::from_slice::<ErrorBody>(&response.body) {
+            Ok(body) => Err(OAuthError::Server {
+                error: body.error,
+                description: body.error_description,
+            }),
+            // An HTML error page or empty body: let the browser show it.
+            Err(_) => Ok(()),
+        }
+    }
+
     /// Validate the redirect and return the authorization code.
     ///
     /// # Errors
@@ -172,6 +215,39 @@ mod tests {
         assert_eq!(q["scope"], "api:read api:write offline_access");
         assert_eq!(q["state"], r.state);
         assert!(!r.url().contains(r.pkce.verifier()));
+    }
+
+    #[tokio::test]
+    async fn preflight_reports_rejected_clients() {
+        use sendsafely_transport::{MockTransport, json_response};
+        let r = request();
+        let mock = MockTransport::new();
+        mock.push(
+            None,
+            Ok(json_response(
+                400,
+                r#"{"error":"invalid_client","error_description":"Unknown or revoked client"}"#,
+            )),
+        );
+        let err = r.preflight(&mock).await.unwrap_err();
+        assert!(matches!(&err, OAuthError::Server { error, .. } if error == "invalid_client"));
+        assert!(err.to_string().contains("Unknown or revoked client"));
+        assert!(
+            mock.requests()[0]
+                .url
+                .starts_with("https://oauth.sendsafely.com/oauth/authorize?")
+        );
+
+        // A redirect to the sign-in page is fine.
+        mock.push(
+            None,
+            Ok(sendsafely_protocol::HttpResponse {
+                status: 302,
+                headers: vec![("Location".into(), "https://app.sendsafely.com/login".into())],
+                body: Vec::new(),
+            }),
+        );
+        r.preflight(&mock).await.unwrap();
     }
 
     #[test]

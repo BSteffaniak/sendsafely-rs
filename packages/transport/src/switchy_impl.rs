@@ -34,7 +34,9 @@ impl SwitchyTransport {
     ///
     /// * [`TransportError`] if the client (TLS configuration) cannot be built
     pub fn with_timeout(timeout: Duration) -> Result<Self, TransportError> {
+        // SendSafely's CDN rejects requests without a User-Agent (HTTP 403).
         let client = Client::builder()
+            .user_agent(crate::USER_AGENT)
             .timeout(timeout)
             .connect_timeout(Duration::from_secs(30))
             .redirect_limit(5)

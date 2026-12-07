@@ -43,6 +43,13 @@ pub enum OAuthError {
 }
 
 impl OAuthError {
+    /// Whether the authorization server does not recognize this client
+    /// (browser sign-in is unavailable for it; use another method).
+    #[must_use]
+    pub fn is_client_rejected(&self) -> bool {
+        matches!(self, Self::Server { error, .. } if error == "invalid_client" || error == "unauthorized_client")
+    }
+
     /// Whether the refresh token is no longer usable (re-authenticate).
     #[must_use]
     pub fn needs_reauthentication(&self) -> bool {
