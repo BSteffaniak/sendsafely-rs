@@ -73,11 +73,10 @@ Run all of these for any code change and report results:
 1. `cargo clippy --workspace --all-targets --all-features -- -D warnings`
 2. `cargo nextest run --no-fail-fast --all-features`
 3. `cargo test --doc --all-features`
-4. `cargo fmt --all -- --check`
-5. `taplo fmt --check`
-6. `cargo machete --with-metadata`
-7. `bash scripts/check-workspace-dependencies.sh`
-8. `cargo deny check`
+4. `clippier fmt`
+5. `cargo machete --with-metadata`
+6. `bash scripts/check-workspace-dependencies.sh`
+7. `cargo deny check`
 
 Report as `command - PASS/FAIL`.
 
